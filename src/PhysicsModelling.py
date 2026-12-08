@@ -96,13 +96,40 @@ def ReasonableFunctionNameForTask2(): return None
 # Assigned to: Mohamed Malik, Abdur.M
 #####################################################################################
 
-def ReasonableFunctionNameForTask3(): return None
+def kinetic_propagation_step(psi, dx, dy, dt, mass=1.0, hbar=1.0):
+    """Advance psi by one kinetic step of the split-step Fourier method.
+
+    In momentum space the kinetic operator is diagonal (T = hbar^2 k^2 / 2m),
+    so the exact step is a phase exp(-i*hbar*k^2*dt / 2m) applied to each (kx, ky).
+    
+    Parameters:
+    
+    psi : 2D complex numpy array, shape (ny, nx)
+        Wavefunction on a uniform grid, indexed psi[y, x] (rows = y, columns = x).
+    dx, dy : float
+        Grid spacing in the x and y directions.
+    dt : float
+        Time step for the propagation.
+    mass : float, optional
+        Particle mass (default 1.0, natural units).
+    hbar : float, optional
+        Reduced Planck constant (default 1.0, natural units).
+    """
+    ny, nx = psi.shape  # arrays are indexed psi[y, x]: rows = y, columns = x
+
+    # fftfreq gives cycles per unit length; multiply by 2*pi for angular wavenumber k.
+    # Its ordering matches fft2's output, so no fftshift is needed.
+    kx = 2 * np.pi * fft.fftfreq(nx, d=dx)
+    ky = 2 * np.pi * fft.fftfreq(ny, d=dy)
+    k2 = kx[np.newaxis, :] ** 2 + ky[:, np.newaxis] ** 2  # shape (ny, nx)
+
+    # |phase| = 1 everywhere, so this step conserves the norm of psi
+    phase = np.exp(-1j * hbar * k2 * dt / (2 * mass))
+
+    psi_k = fft.fft2(psi, workers=-1)            # real space -> momentum space
+    return fft.ifft2(phase * psi_k, workers=-1)  # apply phase -> back to real space
 
 #####################################################################################
-
-
-
-
 
 #####################################################################################
 # TASK 4: Modular Potential Energy Framework

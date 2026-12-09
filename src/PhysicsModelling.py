@@ -130,8 +130,47 @@ def kinetic_propagation_step(psi, dx, dy, dt, mass=1.0, hbar=1.0):
 # TASK 4: Modular Potential Energy Framework
 #####################################################################################
 # Assigned to: Carlton.C
-#####################################################################################
+##################################################################################### 
+# potentials can either be called from the potential function or called individually 
 
-def ReasonableFunctionNameForTask4(): return None
+
+def potential(potential_type, grid, **kwargs):
+    """
+    Returns a potential energy grid from the specified potential and a 2D numpy array
+    """
+    functions = {
+        'harmonic_oscillator': harmonic_oscillator_potential,
+        'well': well_potential,
+        'double_well': double_well_potential,
+        'circular_wire': circular_wire_potential
+    }
+
+    if potential_type in functions:
+        return functions[potential_type](grid, **kwargs)
+    else:
+        raise ValueError(f"Incorrect function name: '{potential_type}' is not a valid potential type")
+    
+
+def harmonic_oscillator_potential(grid, m, omega):
+    x_grid, y_grid = grid
+    V = 0.5 * m * omega**2 * (x_grid**2 + y_grid**2)
+    return V
+
+def well_potential(grid, x_bounds, y_bounds, potential_in, potential_out):
+    x_grid, y_grid = grid
+    boundaries = (x_bounds[0] <= x_grid) & (x_grid <= x_bounds[1]) & (y_bounds[0] <= y_grid) & (y_grid <= y_bounds[1])
+    V = numpy.where(boundaries, potential_in, potential_out)
+    return V
+
+def double_well_potential(grid, amplitude, minima, m, omega):
+    x_grid, y_grid = grid
+    V = amplitude*(x_grid**2 - minima**2)**2 + 0.5*m*omega**2 * y_grid**2
+    return V
+
+def circular_wire_potential(grid, r, k):
+    x_grid, y_grid = grid
+    distance = numpy.sqrt(x_grid**2 + y_grid**2)
+    V = k * (distance - r)**2
+    return V
 
 #####################################################################################
